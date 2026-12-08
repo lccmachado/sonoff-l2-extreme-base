@@ -1,0 +1,52 @@
+// --- PARÂMETROS DO SONOFF ZBMINI L2 EXTREME ---
+$fn = 60;
+
+largura_sonoff = 39.5;       // Eixo X (lado dos 4 bornes)
+comprimento_sonoff = 32.0;   // Eixo Y
+
+// --- PARÂMETROS DA BASE ---
+altura_base = 5.0;           // Elevação do Sonoff em relação à placa
+parede_recorte = 4.0;        // Largura da borda da base vazada
+
+// --- PARÂMETROS DOS PINOS E GUIA ---
+diametro_pino = 1.8;
+folga_pino = 0.2;            // Furo com 2.0mm para o pino de 1.8mm deslizar livre
+comprimento_guia_pino = 6.0; // Profundidade do bloco frontal de alinhamento
+
+// Posições dos 4 bornes no eixo X a partir da borda esquerda do Sonoff
+passo_bornes = 5.0;          // Espaçamento entre os centros dos bornes
+offset_primeiro_borne = 12.25; // Distância da borda esquerda até o centro do 1º borne
+altura_centro_borne = 4.5;   // Altura do centro dos bornes a partir da base do Sonoff
+
+// --- CÁLCULOS ---
+diametro_furo_pino = diametro_pino + folga_pino;
+altura_bloco_guia = altura_base + altura_centro_borne + (diametro_furo_pino / 2) + 1.5;
+
+module base_com_guia() {
+    difference() {
+        union() {
+            // 1. Base de apoio plana sob o Sonoff
+            cube([largura_sonoff, comprimento_sonoff, altura_base]);
+            
+            // 2. Barra frontal apenas com os furos de alinhamento
+            translate([0, -comprimento_guia_pino, 0])
+                cube([largura_sonoff, comprimento_guia_pino, altura_bloco_guia]);
+        }
+        
+        // 3. Recorte central na base (ventilação e economia de filamento)
+        translate([parede_recorte, parede_recorte, -1])
+            cube([largura_sonoff - (parede_recorte * 2), comprimento_sonoff - (parede_recorte * 2), altura_base + 2]);
+            
+        // 4. Furos de alinhamento para os 4 pinos de 1.8mm
+        for (i = [0 : 3]) {
+            pos_x = offset_primeiro_borne + (i * passo_bornes);
+            pos_z = altura_base + altura_centro_borne;
+            
+            translate([pos_x, -comprimento_guia_pino - 1, pos_z])
+                rotate([-90, 0, 0])
+                    cylinder(h = comprimento_guia_pino + 2, d = diametro_furo_pino);
+        }
+    }
+}
+
+base_com_guia();
